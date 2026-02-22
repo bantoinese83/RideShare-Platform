@@ -1,0 +1,37 @@
+{
+  "name": "ride-share-platform",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "services/*",
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @ride-share/shared",
+    "start:infra": "docker-compose up -d",
+    "start:docker": "docker-compose -f docker-compose.full.yml up --build -d",
+    "stop:infra": "docker-compose down",
+    "stop:docker": "docker-compose -f docker-compose.full.yml down",
+    "migrate:dev": "npm run migrate:dev:user & npm run migrate:dev:ride & npm run migrate:dev:logging",
+    "migrate:dev:user": "cd services/user-service && npx prisma migrate dev --name init",
+    "migrate:dev:ride": "cd services/ride-service && npx prisma migrate dev --name init",
+    "migrate:dev:logging": "cd services/logging-service && npx prisma migrate dev --name init",
+    "dev:services": "concurrently \"npm run dev -w user-service\" \"npm run dev -w ride-service\" \"npm run dev -w location-service\" \"npm run dev -w notification-service\" \"npm run dev -w payment-service\" \"npm run dev -w pricing-service\" \"npm run dev -w api-gateway\" \"npm run dev -w logging-service\"",
+    "dev:apps": "concurrently \"npm run dev -w rider-app\" \"npm run dev -w driver-app\" \"npm run dev -w admin-dashboard\"",
+    "dev": "concurrently \"npm run dev:services\" \"npm run dev:apps\"",
+    "bench:auth": "npm run bench:auth -w @ride-share/benchmark",
+    "bench:pricing": "npm run bench:pricing -w @ride-share/benchmark",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "concurrently": "^8.2.0",
+    "eslint": "^8.45.0",
+    "eslint-config-prettier": "^8.8.0",
+    "eslint-plugin-prettier": "^5.0.0",
+    "prettier": "^3.0.0"
+  }
+}

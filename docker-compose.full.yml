@@ -1,0 +1,191 @@
+# Docker Compose for full platform build
+
+services:
+  # Infrastructure
+  postgres:
+    image: postgres:15-alpine
+    container_name: ride_share_db
+    environment:
+      POSTGRES_USER: ride_user
+      POSTGRES_PASSWORD: ride_password
+      POSTGRES_DB: ride_share
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: ride_share_redis
+    ports:
+      - '6379:6379'
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: ride_share_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: ride_share_kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - '9092:9092'
+      - '29092:29092'
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  # Microservices
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    container_name: user-service
+    depends_on:
+      - postgres
+    environment:
+      - DATABASE_URL=postgresql://ride_user:ride_password@postgres:5432/ride_share?schema=user_service
+      - JWT_SECRET=supersecret_ride_key
+      - PORT=3001
+    ports:
+      - '3001:3001'
+
+  ride-service:
+    build:
+      context: .
+      dockerfile: services/ride-service/Dockerfile
+    container_name: ride-service
+    depends_on:
+      - postgres
+      - kafka
+      - redis
+    environment:
+      - DATABASE_URL=postgresql://ride_user:ride_password@postgres:5432/ride_share?schema=ride_service
+      - KAFKA_BROKER=kafka:9092
+      - REDIS_URL=redis://redis:6379
+      - PORT=3002
+    ports:
+      - '3002:3002'
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    container_name: api-gateway
+    depends_on:
+      - user-service
+      - ride-service
+    environment:
+      - PORT=3000
+      - USER_SERVICE_URL=http://user-service:3001
+      - RIDE_SERVICE_URL=http://ride-service:3002
+      - LOCATION_SERVICE_URL=http://location-service:3003
+      - PAYMENT_SERVICE_URL=http://payment-service:3004
+      - PRICING_SERVICE_URL=http://pricing-service:3006
+    ports:
+      - '3000:3000'
+
+  location-service:
+    build:
+      context: .
+      dockerfile: services/location-service/Dockerfile
+    container_name: location-service
+    depends_on:
+      - kafka
+      - redis
+    environment:
+      - KAFKA_BROKER=kafka:9092
+      - REDIS_URL=redis://redis:6379
+      - PORT=3003
+    ports:
+      - '3003:3003'
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    container_name: notification-service
+    depends_on:
+      - kafka
+    environment:
+      - KAFKA_BROKER=kafka:9092
+      - PORT=3005
+    ports:
+      - '3005:3005'
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    container_name: payment-service
+    depends_on:
+      - kafka
+    environment:
+      - KAFKA_BROKER=kafka:9092
+      - PORT=3004
+    ports:
+      - '3004:3004'
+
+  pricing-service:
+    build:
+      context: .
+      dockerfile: services/pricing-service/Dockerfile
+    container_name: pricing-service
+    depends_on:
+      - kafka
+    environment:
+      - KAFKA_BROKER=kafka:9092
+      - PORT=3006
+    ports:
+      - '3006:3006'
+
+  logging-service:
+    build:
+      context: .
+      dockerfile: services/logging-service/Dockerfile
+    container_name: logging-service
+    depends_on:
+      - postgres
+      - kafka
+    environment:
+      - DATABASE_URL=postgresql://ride_user:ride_password@postgres:5432/ride_share?schema=logging_service
+      - KAFKA_BROKER=kafka:9092
+      - PORT=3007
+    ports:
+      - '3007:3007'
+
+  # Frontend Apps
+  rider-app:
+    build:
+      context: .
+      dockerfile: apps/rider-app/Dockerfile
+    container_name: rider-app
+    ports:
+      - '5173:5173'
+
+  driver-app:
+    build:
+      context: .
+      dockerfile: apps/driver-app/Dockerfile
+    container_name: driver-app
+    ports:
+      - '5174:5174'
+
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: apps/admin-dashboard/Dockerfile
+    container_name: admin-dashboard
+    ports:
+      - '5175:5175'
+
+volumes:
+  postgres_data:

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+data:
+  KAFKA_BROKER: 'kafka:9092'
+  REDIS_URL: 'redis://redis:6379'
+  DATABASE_URL: 'postgresql://user:password@postgres:5432/rideshare'
+  JWT_SECRET: 'gold_standard_secret_2026'

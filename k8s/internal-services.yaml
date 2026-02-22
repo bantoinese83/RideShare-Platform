@@ -1,0 +1,171 @@
+# Location Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: location-service
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: location-service
+  template:
+    metadata:
+      labels:
+        app: location-service
+    spec:
+      containers:
+        - name: location-service
+          image: ride-share/location-service:latest
+          ports:
+            - containerPort: 3003
+          resources:
+            requests:
+              cpu: '200m'
+              memory: '256Mi'
+            limits:
+              cpu: '600m'
+              memory: '512Mi'
+          envFrom:
+            - configMapRef:
+                name: platform-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: location-service
+spec:
+  selector:
+    app: location-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3003
+---
+# Notification Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: ride-share/notification-service:latest
+          ports:
+            - containerPort: 3005
+          resources:
+            requests:
+              cpu: '50m'
+              memory: '64Mi'
+            limits:
+              cpu: '200m'
+              memory: '128Mi'
+          envFrom:
+            - configMapRef:
+                name: platform-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3005
+---
+# Pricing Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pricing-service
+  template:
+    metadata:
+      labels:
+        app: pricing-service
+    spec:
+      containers:
+        - name: pricing-service
+          image: ride-share/pricing-service:latest
+          ports:
+            - containerPort: 3006
+          resources:
+            requests:
+              cpu: '100m'
+              memory: '128Mi'
+            limits:
+              cpu: '400m'
+              memory: '256Mi'
+          envFrom:
+            - configMapRef:
+                name: platform-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-service
+spec:
+  selector:
+    app: pricing-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3006
+---
+# Logging Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logging-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: logging-service
+  template:
+    metadata:
+      labels:
+        app: logging-service
+    spec:
+      containers:
+        - name: logging-service
+          image: ride-share/logging-service:latest
+          ports:
+            - containerPort: 3007
+          resources:
+            requests:
+              cpu: '100m'
+              memory: '256Mi'
+            limits:
+              cpu: '300m'
+              memory: '512Mi'
+          envFrom:
+            - configMapRef:
+                name: platform-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logging-service
+spec:
+  selector:
+    app: logging-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3007

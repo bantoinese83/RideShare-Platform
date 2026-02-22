@@ -1,0 +1,23 @@
+{
+  "name": "@ride-share/benchmark",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "ts-node src/index.ts",
+    "bench:auth": "ts-node src/index.ts --scenario=auth",
+    "bench:pricing": "ts-node src/index.ts --scenario=pricing",
+    "bench:e2e": "ts-node src/index.ts --scenario=e2e"
+  },
+  "dependencies": {
+    "axios": "^1.4.0",
+    "dotenv": "^16.3.1",
+    "cli-table3": "^0.6.3",
+    "chalk": "^4.1.2",
+    "@ride-share/shared": "1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.4.2",
+    "ts-node": "^10.9.1"
+  }
+}
